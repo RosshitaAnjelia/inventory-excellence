@@ -64,7 +64,7 @@ function SupabaseWorkspace() {
         // NIK diambil setelah user terautentikasi; tidak diekspos sebagai direktori publik.
         const { data: savedProfile, error: profileError } = await supabase
           .from("mira_profiles")
-          .select("nik, display_name, area, region")
+          .select("nik, display_name, area, region, role")
           .eq("user_id", data.user.id)
           .maybeSingle();
         if (!active) return;
@@ -100,7 +100,7 @@ function SupabaseWorkspace() {
   if (!user) return <LoginMIRA onLogin={signIn} mode="supabase" />;
 
   // User tanpa profil atau role belum boleh membuka workspace MIRA.
-  const role = user.app_metadata?.mira_role;
+  const role = profile?.role;
   const roleValid = ["pic", "checker", "manager", "admin"].includes(role);
   if (!profile || !roleValid) {
     return (
