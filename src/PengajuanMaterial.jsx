@@ -56,7 +56,6 @@ function PengajuanMaterial({ onCreateRequest, requests = [], onUpdateRequest, re
   const [warehouseError, setWarehouseError] = useState("");
   useEffect(() => {
     let active = true;
-    if (preview) { setWarehouseNames(['Gudang Testing A','Gudang Testing B','Gudang Testing C']); setWarehouseLoading(false); return; }
     async function loadWarehouses() {
       try {
         const { data, error } = await supabase.from("master_warehouse_mapping").select("plant_name").order("plant_name");
@@ -565,7 +564,7 @@ function PengajuanMaterial({ onCreateRequest, requests = [], onUpdateRequest, re
   return (
     <>
       <form className="project-card pengajuan-refined" onSubmit={handleSubmit}>
-        {preview && <p role="status">MODE TESTING — Gudang, material dan stok simulasi. Draft dan submit dinonaktifkan. Gunakan dokumen simulasi saja.</p>}
+        {preview && <p role="status">MODE TESTING — Gudang dari master Supabase; material dan stok simulasi. Draft dan submit dinonaktifkan. Gunakan dokumen simulasi saja.</p>}
         <section className="mira-revision-panel">
           {sedangRevisiId && requestRevisi ? (
             <div className="mira-revision-active">
@@ -1141,7 +1140,7 @@ function WarehouseSearch({ value, onChange, names, loading, error }) {
         <div style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 30, background: "#fff", border: "1px solid #dfd0d0", borderRadius: 8, maxHeight: 220, overflowY: "auto", boxShadow: "0 6px 18px #0002" }}>
           {matches.length ? matches.map(name => (
             <button key={name} type="button" onMouseDown={e => e.preventDefault()} onClick={() => choose(name)}
-              style={{ display: "block", width: "100%", textAlign: "left", padding: "10px 12px", background: "white", color: "#5c0b12", border: 0, cursor: "pointer" }}>{name}</button>
+              style={{ display: "block", width: "100%", textAlign: "left", padding: "10px 12px", fontSize: "14px", fontFamily: "inherit", background: "white", color: "#5c0b12", border: 0, cursor: "pointer" }}>{name}</button>
           )) : <div style={{ padding: 12 }}>Gudang tidak ditemukan</div>}
         </div>
       )}
