@@ -115,20 +115,7 @@ function SupabaseWorkspace() {
     );
   }
 
-  // JANGAN menampilkan data IndexedDB demo kepada user terautentikasi:
-  // IndexedDB lama tidak dipisahkan per akun. Integrasi request per-user akan dibuat berikutnya.
-  return (
-    <div className="mira-auth-unprovisioned">
-      <div>
-        <p className="mira-auth-overline">SUPABASE AUTH · LOGIN BERHASIL</p>
-        <h2>Selamat datang di MIRA</h2>
-        <p>NIK <strong>{profile.nik}</strong> · Role <strong>{role.toUpperCase()}</strong></p>
-        <p>Akun sudah terverifikasi. Penyimpanan dan pembacaan request multiuser sedang disiapkan. Untuk menghindari tercampurnya data antar akun, halaman transaksi belum diaktifkan dalam mode Supabase.</p>
-        {authError && <p role="alert">{authError}</p>}
-        <button type="button" onClick={signOut}>Keluar</button>
-      </div>
-    </div>
-  );
+  return <App key={user.id} currentRole={role} profile={profile} preview onLogout={signOut} />;
 }
 
 export default function MIRARoot() {
