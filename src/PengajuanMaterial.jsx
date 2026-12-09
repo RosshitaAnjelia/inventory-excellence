@@ -46,7 +46,7 @@ const sampleMaterial = [
   { kode: "PIGTAIL-SC", satuan: "PCS" },
 ];
 
-function PengajuanMaterial({ onCreateRequest, requests = [], onUpdateRequest, revisionRequestId = null, onRevisionClosed }) {
+function PengajuanMaterial({ onCreateRequest, requests = [], onUpdateRequest, revisionRequestId = null, onRevisionClosed, preview = false }) {
   const [jenisPermintaan, setJenisPermintaan] = useState(""); // backward-compatible: tipe Konstruksi / Recurring
   const [jenisPengajuan, setJenisPengajuan] = useState(""); // Baru / Pengganti
   const [noReqDiganti, setNoReqDiganti] = useState("");
@@ -56,6 +56,7 @@ function PengajuanMaterial({ onCreateRequest, requests = [], onUpdateRequest, re
   const [warehouseError, setWarehouseError] = useState("");
   useEffect(() => {
     let active = true;
+    if (preview) { setWarehouseNames(['Gudang Testing A','Gudang Testing B','Gudang Testing C']); setWarehouseLoading(false); return; }
     async function loadWarehouses() {
       try {
         const { data, error } = await supabase.from("master_warehouse_mapping").select("plant_name").order("plant_name");
@@ -123,6 +124,7 @@ function PengajuanMaterial({ onCreateRequest, requests = [], onUpdateRequest, re
 
   useEffect(() => {
     let active = true;
+    if (preview) { setDraftLoading(false); return; }
     bacaDraftPengajuan()
       .then((draft) => { if (active) setDraftTersimpan(draft); })
       .catch((error) => console.error("Gagal membaca draft pengajuan:", error))
@@ -131,7 +133,7 @@ function PengajuanMaterial({ onCreateRequest, requests = [], onUpdateRequest, re
   }, []);
 
   async function simpanDraftSaatIni() {
-    if (draftBusy) return;
+    if (preview || draftBusy) return;
     setDraftBusy(true);
     try {
       const draft = await simpanDraftPengajuan({
@@ -244,7 +246,7 @@ function PengajuanMaterial({ onCreateRequest, requests = [], onUpdateRequest, re
     (jenisPengajuan === "PENGGANTI" && !!noReqDiganti &&
       daftarRequestBelumPR.some((r) => r.requestId === noReqDiganti));
   const namaPekerjaanError = validasiNamaPekerjaan(pekerjaan);
-  const canSubmit = !!jenisPermintaan && !!jenisPengajuan && warehouseNames.includes(gudang) &&
+  const canSubmit = !preview && !!jenisPermintaan && !!jenisPengajuan && warehouseNames.includes(gudang) &&
     !namaPekerjaanError && requestPenggantiValid && tidakDuplikat && qtyValid && dokumenLengkap && kabelValid;
   const mismatchRows = materials.filter((m) =>
     m.baQty !== "" && m.boqQty !== "" &&
@@ -563,6 +565,7 @@ function PengajuanMaterial({ onCreateRequest, requests = [], onUpdateRequest, re
   return (
     <>
       <form className="project-card pengajuan-refined" onSubmit={handleSubmit}>
+        {preview && <p role="status">MODE TESTING — Gudang, material dan stok simulasi. Draft dan submit dinonaktifkan. Gunakan dokumen simulasi saja.</p>}
         <section className="mira-revision-panel">
           {sedangRevisiId && requestRevisi ? (
             <div className="mira-revision-active">
@@ -586,7 +589,7 @@ function PengajuanMaterial({ onCreateRequest, requests = [], onUpdateRequest, re
             </div>
           ) : null}
         </section>
-        {!sedangRevisiId && <section className="mira-draft-panel" aria-label="Draft pengajuan">
+        {!preview && !sedangRevisiId && <section className="mira-draft-panel" aria-label="Draft pengajuan">
           <div className="mira-draft-panel-copy">
             <strong>Draft Pengajuan</strong>
             <span>{draftLoading ? "Memeriksa draft tersimpan..." : draftTersimpan
@@ -1124,7 +1127,7 @@ function WarehouseSearch({ value, onChange, names, loading, error }) {
   }
   return (
     <div style={{ position: "relative" }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
-      <input type="text" aria-label="Gudang Tujuan" aria-expanded={open} autoComplete="off"
+      <input className="pengajuan-pekerjaan-input" style={{width:"100%",boxSizing:"border-box"}} type="text" aria-label="Gudang Tujuan" aria-expanded={open} autoComplete="off"
         placeholder={loading ? "Memuat gudang..." : "Ketik nama gudang..."}
         disabled={loading || !!error} value={query}
         onFocus={() => setOpen(true)}
