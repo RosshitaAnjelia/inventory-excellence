@@ -3,6 +3,7 @@ import CableAllocationModal from "./components/CableAllocationModal.jsx";
 import { isMaterialKabel, getKabelPreview, ringkasAlokasiKabel } from "./data/kabelPotonganPreview.js";
 import "./components/CableAllocationModal.css";
 import { useEffect, useState } from "react";
+import { supabase } from "./lib/supabase.js";
 import * as XLSX from "xlsx";
 import Swal from "sweetalert2";
 import "./PengajuanMaterial.css";
@@ -36,13 +37,6 @@ function validasiNamaPekerjaan(value) {
 const tipeOptions = ["KONSTRUKSI", "RECURRING"];
 const MAX_FILE_SIZE = 1024 * 1024;
 
-const sampleGudang = [
-  "BENGKULU",
-  "PALEMBANG",
-  "MEDAN",
-  "PADANG",
-  "PEKANBARU",
-];
 
 const sampleMaterial = [
   { kode: "ADSS-12", satuan: "M" },
@@ -57,6 +51,25 @@ function PengajuanMaterial({ onCreateRequest, requests = [], onUpdateRequest, re
   const [jenisPengajuan, setJenisPengajuan] = useState(""); // Baru / Pengganti
   const [noReqDiganti, setNoReqDiganti] = useState("");
   const [gudang, setGudang] = useState("");
+  const [warehouseNames, setWarehouseNames] = useState([]);
+  const [warehouseLoading, setWarehouseLoading] = useState(true);
+  const [warehouseError, setWarehouseError] = useState("");
+  useEffect(() => {
+    let active = true;
+    async function loadWarehouses() {
+      try {
+        const { data, error } = await supabase.from("master_warehouse_mapping").select("plant_name").order("plant_name");
+        if (error) throw error;
+        if (active) setWarehouseNames([...new Set((data || []).map(row => row.plant_name?.trim()).filter(Boolean))]);
+      } catch (error) {
+        if (active) setWarehouseError("Gagal memuat master gudang. Muat ulang halaman.");
+      } finally {
+        if (active) setWarehouseLoading(false);
+      }
+    }
+    loadWarehouses();
+    return () => { active = false; };
+  }, []);
   const [pekerjaan, setPekerjaan] = useState("");
 
   const [materials, setMaterials] = useState([
@@ -231,7 +244,7 @@ function PengajuanMaterial({ onCreateRequest, requests = [], onUpdateRequest, re
     (jenisPengajuan === "PENGGANTI" && !!noReqDiganti &&
       daftarRequestBelumPR.some((r) => r.requestId === noReqDiganti));
   const namaPekerjaanError = validasiNamaPekerjaan(pekerjaan);
-  const canSubmit = !!jenisPermintaan && !!jenisPengajuan && !!gudang &&
+  const canSubmit = !!jenisPermintaan && !!jenisPengajuan && warehouseNames.includes(gudang) &&
     !namaPekerjaanError && requestPenggantiValid && tidakDuplikat && qtyValid && dokumenLengkap && kabelValid;
   const mismatchRows = materials.filter((m) =>
     m.baQty !== "" && m.boqQty !== "" &&
@@ -673,10 +686,7 @@ function PengajuanMaterial({ onCreateRequest, requests = [], onUpdateRequest, re
           <div className="pengajuan-row pengajuan-two-cols">
             <div className="field">
               <label>Gudang Tujuan <span>*</span></label>
-              <select value={gudang} onChange={(e) => setGudang(e.target.value)}>
-                <option value="">Pilih gudang tujuan</option>
-                {sampleGudang.map((item) => <option key={item} value={item}>{item}</option>)}
-              </select>
+              <WarehouseSearch value={gudang} onChange={setGudang} names={warehouseNames} loading={warehouseLoading} error={warehouseError} />
             </div>
             <div className="field">
               <label htmlFor="nama-pekerjaan">Nama Pekerjaan <span>*</span></label>
@@ -1099,6 +1109,40 @@ function PengajuanMaterial({ onCreateRequest, requests = [], onUpdateRequest, re
         />
       )}
     </>
+  );
+}
+
+function WarehouseSearch({ value, onChange, names, loading, error }) {
+  const [query, setQuery] = useState(value);
+  const [open, setOpen] = useState(false);
+  useEffect(() => { if (!open) setQuery(value); }, [value, open]);
+  const matches = names.filter(name => name.toLowerCase().includes(query.trim().toLowerCase()));
+  function choose(name) {
+    onChange(name);
+    setQuery(name);
+    setOpen(false);
+  }
+  return (
+    <div style={{ position: "relative" }} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
+      <input type="text" aria-label="Gudang Tujuan" aria-expanded={open} autoComplete="off"
+        placeholder={loading ? "Memuat gudang..." : "Ketik nama gudang..."}
+        disabled={loading || !!error} value={query}
+        onFocus={() => setOpen(true)}
+        onChange={e => { setQuery(e.target.value); onChange(""); setOpen(true); }}
+        onKeyDown={e => {
+          if (e.key === "Escape") setOpen(false);
+          if (e.key === "Enter" && open) { e.preventDefault(); if (matches.length === 1) choose(matches[0]); }
+        }} />
+      {error && <small role="alert">{error}</small>}
+      {open && !loading && !error && (
+        <div style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 30, background: "#fff", border: "1px solid #dfd0d0", borderRadius: 8, maxHeight: 220, overflowY: "auto", boxShadow: "0 6px 18px #0002" }}>
+          {matches.length ? matches.map(name => (
+            <button key={name} type="button" onMouseDown={e => e.preventDefault()} onClick={() => choose(name)}
+              style={{ display: "block", width: "100%", textAlign: "left", padding: "10px 12px", background: "white", color: "#5c0b12", border: 0, cursor: "pointer" }}>{name}</button>
+          )) : <div style={{ padding: 12 }}>Gudang tidak ditemukan</div>}
+        </div>
+      )}
+    </div>
   );
 }
 
