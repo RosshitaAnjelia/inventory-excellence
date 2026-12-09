@@ -325,9 +325,10 @@ function App({ currentRole = 'admin', preview = false, profile = null, onLogout 
           <DashboardPIC requests={requests} onMenuChange={pindahMenu} onReviseRequest={bukaRevisi} />
         )}
 
-        {preview && activeMenu !== "dashboard" && <div className="placeholder-card"><p>Modul ini belum diaktifkan dalam mode Supabase. Data transaksi belum terintegrasi.</p></div>}
-        {!preview && requestsReady && allowedMenus.includes("pengajuan") && activeMenu === "pengajuan" && (
+        {preview && activeMenu !== "dashboard" && activeMenu !== "pengajuan" && <div className="placeholder-card"><p>Modul ini belum diaktifkan dalam mode Supabase. Data transaksi belum terintegrasi.</p></div>}
+        {requestsReady && allowedMenus.includes("pengajuan") && activeMenu === "pengajuan" && (
           <PengajuanMaterial
+            preview={preview}
             onCreateRequest={tambahRequest}
             requests={requests}
             onUpdateRequest={updateRequest}
