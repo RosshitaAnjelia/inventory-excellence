@@ -157,7 +157,7 @@ async function saveStoredRequests(requests) {
   }
 }
 
-function App({ currentRole = 'admin' }) {
+function App({ currentRole = 'admin', preview = false, profile = null, onLogout }) {
   const [activeMenu, setActiveMenu] = useState("dashboard");
   const allowedMenus = menuByRole[currentRole] || menuByRole.pic;
   const visibleNavItems = navItems.filter(([key]) => allowedMenus.includes(key));
@@ -166,6 +166,7 @@ function App({ currentRole = 'admin' }) {
   const [revisionRequestId, setRevisionRequestId] = useState(null);
 
   useEffect(() => {
+    if (preview) { setRequestsReady(true); return; }
     let mounted = true;
     readStoredRequests()
       .then((stored) => {
@@ -178,14 +179,14 @@ function App({ currentRole = 'admin' }) {
         if (mounted) setRequestsReady(true);
       });
     return () => { mounted = false; };
-  }, []);
+  }, [preview]);
 
   useEffect(() => {
-    if (!requestsReady) return;
+    if (preview || !requestsReady) return;
     saveStoredRequests(requests).catch((error) => {
       console.error("Gagal menyimpan request ke IndexedDB:", error);
     });
-  }, [requests, requestsReady]);
+  }, [requests, requestsReady, preview]);
 
   const tanggalSekarang = useMemo(() => {
     return new Intl.DateTimeFormat("id-ID", {
@@ -292,11 +293,11 @@ function App({ currentRole = 'admin' }) {
             <div className="avatar">A</div>
 
             <div>
-              <strong>Administrator</strong>
-              <span>IAM</span>
+              <strong>{profile?.display_name || 'Administrator'}</strong>
+              <span>{profile ? `${profile.nik} · ${currentRole.toUpperCase()}` : 'IAM'}</span>
             </div>
 
-            <div className="admin-arrow">›</div>
+            {onLogout ? <button type="button" onClick={onLogout}>Keluar</button> : <div className="admin-arrow">›</div>}
           </div>
         </div>
       </aside>
@@ -324,7 +325,8 @@ function App({ currentRole = 'admin' }) {
           <DashboardPIC requests={requests} onMenuChange={pindahMenu} onReviseRequest={bukaRevisi} />
         )}
 
-        {requestsReady && allowedMenus.includes("pengajuan") && activeMenu === "pengajuan" && (
+        {preview && activeMenu !== "dashboard" && <div className="placeholder-card"><p>Modul ini belum diaktifkan dalam mode Supabase. Data transaksi belum terintegrasi.</p></div>}
+        {!preview && requestsReady && allowedMenus.includes("pengajuan") && activeMenu === "pengajuan" && (
           <PengajuanMaterial
             onCreateRequest={tambahRequest}
             requests={requests}
@@ -334,7 +336,7 @@ function App({ currentRole = 'admin' }) {
           />
         )}
 
-        {requestsReady && allowedMenus.includes("checker") && activeMenu === "checker" && (
+        {!preview && requestsReady && allowedMenus.includes("checker") && activeMenu === "checker" && (
           <PemeriksaanChecker
             requests={requests}
             onUpdateRequest={updateRequest}
@@ -342,19 +344,19 @@ function App({ currentRole = 'admin' }) {
           />
         )}
 
-        {requestsReady && allowedMenus.includes("manager") && activeMenu === "manager" && (
+        {!preview && requestsReady && allowedMenus.includes("manager") && activeMenu === "manager" && (
           <EvaluasiManager requests={requests} onUpdateRequest={updateRequest} />
         )}
 
-        {requestsReady && allowedMenus.includes("riwayat") && activeMenu === "riwayat" && (
+        {!preview && requestsReady && allowedMenus.includes("riwayat") && activeMenu === "riwayat" && (
           <RiwayatAktivitas requests={requests} />
         )}
 
-        {requestsReady && allowedMenus.includes("monitoring") && activeMenu === "monitoring" && (
+        {!preview && requestsReady && allowedMenus.includes("monitoring") && activeMenu === "monitoring" && (
           <MonitoringProyek requests={requests} />
         )}
 
-        {allowedMenus.includes(activeMenu) && !["dashboard", "pengajuan", "checker", "manager", "monitoring", "riwayat"].includes(activeMenu) && (
+        {!preview && allowedMenus.includes(activeMenu) && !["dashboard", "pengajuan", "checker", "manager", "monitoring", "riwayat"].includes(activeMenu) && (
           <div className="placeholder-card">
             <h2>{title}</h2>
             <p>Halaman ini akan dibangun setelah modul Pengajuan dan Checker selesai.</p>
